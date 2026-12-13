@@ -1,9 +1,10 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Full History | Family Ledger</title>
+    <title>Full History | PaisaCut</title>
     <style>
         :root {
             color-scheme: dark;
@@ -32,7 +33,7 @@
         .wrap { width: min(1180px, calc(100% - 36px)); margin: 0 auto; padding: 28px 0 64px; }
         .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
         .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); font-weight: 750; text-decoration: none; }
-        .brand-badge { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 11px; background: linear-gradient(145deg, #fbbf24, #d97706); color: #140e04; font-weight: 800; }
+        .brand-logo { display: block; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 11px; object-fit: cover; }
         .back-link { padding: 8px 13px; border: 1px solid var(--border); border-radius: 10px; color: var(--ink); font-size: 0.86rem; font-weight: 650; text-decoration: none; }
         .back-link:hover { border-color: var(--amber); color: #fcd34d; }
         .heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
@@ -40,6 +41,13 @@
         h1 { margin: 0; font-size: clamp(1.7rem, 3.5vw, 2.3rem); letter-spacing: -0.045em; }
         .description { margin: 7px 0 0; color: var(--muted); font-size: 0.9rem; }
         .count { padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: #cbd5e1; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+        .history-controls { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+        .month-filter { display: flex; align-items: center; gap: 10px; }
+        .month-filter label { color: var(--muted); font-size: 0.84rem; font-weight: 650; }
+        .month-filter select, .control-button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.86rem; }
+        .control-button { display: inline-flex; align-items: center; justify-content: center; color: #fcd34d; font-weight: 700; text-decoration: none; }
+        .control-button:hover { border-color: var(--amber); }
+        .download-actions { display: flex; gap: 10px; }
         .card { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
         .table-scroll { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -56,6 +64,9 @@
             .wrap { width: calc(100% - 24px); padding-top: 20px; }
             .nav { margin-bottom: 26px; }
             .heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+            .history-controls { align-items: stretch; flex-direction: column; }
+            .month-filter { align-items: stretch; flex-wrap: wrap; }
+            .month-filter select { flex: 1; }
             th, td { padding: 12px 14px; }
         }
     </style>
@@ -64,8 +75,8 @@
     <div class="wrap">
         <header class="nav">
             <a class="brand" href="{% url 'home' %}">
-                <span class="brand-badge" aria-hidden="true">₹</span>
-                <span>Family Ledger</span>
+                <img class="brand-logo" src="{% static 'logo.png' %}" alt="">
+                <span>PaisaCut</span>
             </a>
             <a class="back-link" href="{% url 'home' %}">← Back to dashboard</a>
         </header>
@@ -78,6 +89,23 @@
                     <p class="description">Unsettled and settled entries are kept here.</p>
                 </div>
                 <span class="count">{{ debits|length }} transaction{{ debits|length|pluralize }}</span>
+            </section>
+
+            <section class="history-controls" aria-label="History options">
+                <form class="month-filter" method="get" action="{% url 'history' %}">
+                    <label for="history-month">View month</label>
+                    <select id="history-month" name="month">
+                        <option value="" {% if not selected_month %}selected{% endif %}>All months</option>
+                        {% for month in months %}
+                        <option value="{{ month|date:'Y-m' }}" {% if selected_month == month|date:'Y-m' %}selected{% endif %}>{{ month|date:"F Y" }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="control-button" type="submit">Show</button>
+                </form>
+                <div class="download-actions">
+                    <a class="control-button" href="{% url 'history_download' %}{% if selected_month %}?month={{ selected_month }}{% endif %}">Download CSV</a>
+                    <a class="control-button" href="{% url 'history_download_pdf' %}{% if selected_month %}?month={{ selected_month }}{% endif %}">Download PDF</a>
+                </div>
             </section>
 
             <section class="card">

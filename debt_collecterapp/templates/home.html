@@ -1,9 +1,10 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Family Debit Tracker</title>
+    <title>PaisaCut</title>
     <style>
         :root {
             color-scheme: dark;
@@ -70,16 +71,13 @@
             letter-spacing: -0.02em;
         }
 
-        .brand-badge {
-            display: grid;
-            place-items: center;
-            width: 38px;
-            height: 38px;
+        .brand-logo {
+            display: block;
+            flex: 0 0 42px;
+            width: 42px;
+            height: 42px;
             border-radius: 11px;
-            background: linear-gradient(145deg, #fbbf24, var(--amber-dark));
-            color: #140e04;
-            font-weight: 800;
-            font-size: 1.05rem;
+            object-fit: cover;
         }
 
         .pill-status {
@@ -567,8 +565,8 @@
     <div class="wrap">
         <header class="nav">
             <div class="brand">
-                <span class="brand-badge" aria-hidden="true">₹</span>
-                <span>Family Ledger</span>
+                <img class="brand-logo" src="{% static 'logo.png' %}" alt="">
+                <span>PaisaCut</span>
             </div>
             <div class="nav-actions">
                 <a class="history-link" href="{% url 'history' %}">Full history →</a>

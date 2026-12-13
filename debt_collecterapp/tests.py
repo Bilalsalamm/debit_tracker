@@ -1,6 +1,8 @@
+from datetime import datetime
 from decimal import Decimal
 
 from django.test import TestCase
+from django.utils import timezone
 
 from .models import Debit, Member
 
@@ -152,3 +154,67 @@ class MemberManagementTests(TestCase):
         self.assertContains(history_response, "₹20.00")
         self.assertContains(history_response, "Unsettled")
         self.assertContains(history_response, "Settled")
+
+    def test_history_can_be_filtered_by_month(self):
+        member = Member.objects.get(name="Hilal")
+        january_debit = Debit.objects.create(
+            member=member,
+            amount=Decimal("10.00"),
+            note="January purchase",
+        )
+        february_debit = Debit.objects.create(
+            member=member,
+            amount=Decimal("20.00"),
+            note="February purchase",
+        )
+        january_debit.created_at = timezone.make_aware(datetime(2025, 1, 15, 10, 0))
+        february_debit.created_at = timezone.make_aware(datetime(2025, 2, 15, 10, 0))
+        Debit.objects.bulk_update([january_debit, february_debit], ["created_at"])
+
+        response = self.client.get("/history/", {"month": "2025-01"})
+
+        self.assertContains(response, "January purchase")
+        self.assertNotContains(response, "February purchase")
+        self.assertContains(response, "January 2025")
+
+    def test_history_download_exports_only_the_selected_month(self):
+        member = Member.objects.get(name="Hilal")
+        january_debit = Debit.objects.create(
+            member=member,
+            amount=Decimal("10.00"),
+            note="January purchase",
+        )
+        february_debit = Debit.objects.create(
+            member=member,
+            amount=Decimal("20.00"),
+            note="February purchase",
+        )
+        january_debit.created_at = timezone.make_aware(datetime(2025, 1, 15, 10, 0))
+        february_debit.created_at = timezone.make_aware(datetime(2025, 2, 15, 10, 0))
+        Debit.objects.bulk_update([january_debit, february_debit], ["created_at"])
+
+        response = self.client.get("/history/download/", {"month": "2025-01"})
+        content = response.content.decode("utf-8")
+
+        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn('filename="transaction_history_2025-01.csv"', response["Content-Disposition"])
+        self.assertIn("January purchase", content)
+        self.assertNotIn("February purchase", content)
+
+    def test_history_pdf_download_returns_a_pdf_for_the_selected_month(self):
+        member = Member.objects.get(name="Hilal")
+        debit = Debit.objects.create(
+            member=member,
+            amount=Decimal("10.00"),
+            note="January purchase",
+        )
+        debit.created_at = timezone.make_aware(datetime(2025, 1, 15, 10, 0))
+        debit.save(update_fields=["created_at"])
+
+        response = self.client.get("/history/download/pdf/", {"month": "2025-01"})
+
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertIn('filename="transaction_history_2025-01.pdf"', response["Content-Disposition"])
+        self.assertTrue(response.content.startswith(b"%PDF-"))
+        self.assertIn(b"/Subtype /Image", response.content)
+        self.assertIn(b"/ca", response.content)
