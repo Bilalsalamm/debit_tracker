@@ -13,7 +13,12 @@ class InternationalMobileNumberField(forms.CharField):
         kwargs.setdefault("max_length", 32)
         kwargs.setdefault(
             "widget",
-            forms.TelInput(attrs={"placeholder": "10-digit mobile or +country code"}),
+            forms.TextInput(
+                attrs={
+                    "type": "tel",
+                    "placeholder": "10-digit mobile or +country code",
+                }
+            ),
         )
         super().__init__(**kwargs)
 
