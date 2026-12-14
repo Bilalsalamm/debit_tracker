@@ -156,6 +156,40 @@
             color: var(--crimson-ink);
         }
 
+        .settlement-notice {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 20px;
+            padding: 14px 16px;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: var(--radius-md);
+            background: var(--emerald-soft);
+        }
+
+        .settlement-notice p {
+            margin: 3px 0 0;
+            color: #a7f3d0;
+            font-size: 0.84rem;
+        }
+
+        .send-sms {
+            flex: 0 0 auto;
+            padding: 9px 14px;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            border-radius: 10px;
+            background: rgba(16, 185, 129, 0.18);
+            color: var(--emerald-ink);
+            font-size: 0.86rem;
+            font-weight: 750;
+            text-decoration: none;
+        }
+
+        .send-sms:hover {
+            background: rgba(16, 185, 129, 0.28);
+        }
+
         .bento-top {
             display: grid;
             grid-template-columns: 1.15fr 1fr;
@@ -458,6 +492,73 @@
             background: var(--surface-raised);
             font-size: 0.82rem;
             font-weight: 600;
+        }
+
+        .sms-settings {
+            margin-top: 14px;
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+        }
+
+        .sms-settings summary {
+            width: fit-content;
+            color: #cbd5e1;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .sms-settings summary:hover {
+            color: #fcd34d;
+        }
+
+        .sms-settings-hint {
+            margin: 8px 0 10px;
+            color: var(--muted);
+            font-size: 0.76rem;
+        }
+
+        .sms-member-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .sms-member-list > div {
+            display: grid;
+            gap: 5px;
+        }
+
+        .member-phone-name {
+            color: #cbd5e1;
+            font-size: 0.78rem;
+            font-weight: 650;
+        }
+
+        .member-phone-form {
+            display: flex;
+            gap: 6px;
+            margin: 0;
+        }
+
+        .member-phone-input {
+            min-width: 0;
+            min-height: 34px;
+            flex: 1;
+            padding: 5px 9px;
+            font-size: 0.76rem;
+        }
+
+        .phone-save {
+            min-height: 34px;
+            padding: 5px 9px;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 9px;
+            background: var(--emerald-soft);
+            color: var(--emerald-ink);
+            font: inherit;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
         }
 
         .chip-remove-form {
@@ -771,6 +872,11 @@
                 gap: 10px;
             }
 
+            .settlement-notice {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
             th, td {
                 padding: 12px 14px;
             }
@@ -798,6 +904,16 @@
             <div class="msg {{ message.tags }}">{{ message }}</div>
             {% endfor %}
         </div>
+        {% endif %}
+
+        {% if settlement_sms %}
+        <section class="settlement-notice" role="status">
+            <div>
+                <strong>{{ settlement_sms.member_name }}’s settlement is complete.</strong>
+                <p>Send a confirmation for ₹{{ settlement_sms.amount }} using your phone’s Messages app.</p>
+            </div>
+            <a class="send-sms" href="{{ settlement_sms.href }}">Send SMS</a>
+        </section>
         {% endif %}
 
         <section class="bento-top" aria-label="Overview">
@@ -916,7 +1032,7 @@
                 <section class="box">
                     <div class="box-head">
                         <h2>Family Members</h2>
-                        <p>Add members or remove them while keeping past entries.</p>
+                        <p>Add or remove family members while keeping past entries.</p>
                     </div>
                     <form method="post" class="inline-add">
                         {% csrf_token %}
@@ -940,6 +1056,33 @@
                         <p class="roster-empty">No active members yet. Add someone above.</p>
                         {% endfor %}
                     </div>
+                    {% if members %}
+                    <details class="sms-settings">
+                        <summary>Manage SMS numbers</summary>
+                        <p class="sms-settings-hint">Add a number to show a prefilled SMS link after settling a member.</p>
+                        <div class="sms-member-list">
+                            {% for member in members %}
+                            <div>
+                                <span class="member-phone-name">{{ member.name }}</span>
+                                <form method="post" class="member-phone-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="update_member_phone">
+                                    <input type="hidden" name="member_id" value="{{ member.pk }}">
+                                    <input
+                                        class="member-phone-input"
+                                        type="tel"
+                                        name="phone_number"
+                                        value="{{ member.phone_number }}"
+                                        placeholder="10-digit or +country code"
+                                        aria-label="SMS mobile number for {{ member.name }}"
+                                    >
+                                    <button class="phone-save" type="submit" aria-label="Save SMS number for {{ member.name }}">Save</button>
+                                </form>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </details>
+                    {% endif %}
                 </section>
             </aside>
 
