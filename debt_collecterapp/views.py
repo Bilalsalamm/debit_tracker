@@ -3,6 +3,7 @@ from datetime import date
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import quote
 from xml.sax.saxutils import escape
 
 from django.http import HttpResponse, HttpResponseBadRequest
@@ -18,7 +19,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, TableStyle
 
-from .forms import DebitForm, PersonalExpenseForm
+from .forms import DebitForm, MemberPhoneForm, PersonalExpenseForm
 from .models import Debit, Member, PersonalExpense
 
 
@@ -46,36 +47,85 @@ def home(request):
 
         if action == "settle_member":
             member = get_object_or_404(Member, pk=request.POST.get("member_id"))
-            settled_count = Debit.objects.filter(
+            open_debits = Debit.objects.filter(
                 member=member,
                 is_settled=False,
-            ).update(is_settled=True)
+            )
+            settled_total = open_debits.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+            settled_count = open_debits.update(is_settled=True)
             if settled_count:
                 messages.success(
                     request,
                     f"All {settled_count} open debits for {member.name} were settled in one payment.",
                 )
+                if member.phone_number:
+                    sms_body = (
+                        f"Hi {member.name}, your balance of "
+                        f"₹{settled_total:,.2f} has been settled. Thank you."
+                        f"It is a pleasure to have you as a family member. - PaisaCut"
+                        f"Automatically generated message from PaisaCut. Please do not reply."
+                    )
+                    request.session["settlement_sms"] = {
+                        "member_name": member.name,
+                        "amount": f"{settled_total:.2f}",
+                        "href": (
+                            f"sms:{quote(member.phone_number, safe='+')}"
+                            f"?body={quote(sms_body, safe='')}"
+                        ),
+                    }
+                else:
+                    request.session.pop("settlement_sms", None)
+                    messages.info(
+                        request,
+                        f"Add a mobile number for {member.name} in Family Members to enable SMS.",
+                    )
             else:
                 messages.info(request, f"{member.name} has no open debits to settle.")
             return redirect("home")
 
         if action == "add_member":
             name = request.POST.get("name", "").strip()
+            phone_form = MemberPhoneForm(request.POST)
             if not name:
                 messages.error(request, "Enter a name to add a family member.")
             elif len(name) > 50:
                 messages.error(request, "Member names must be 50 characters or fewer.")
+            elif not phone_form.is_valid():
+                messages.error(request, phone_form.errors["phone_number"][0])
             else:
+                phone_number = phone_form.cleaned_data["phone_number"]
                 member = Member.objects.filter(name__iexact=name).first()
                 if member and member.is_active:
                     messages.error(request, f"{member.name} is already on the member list.")
                 elif member:
                     member.is_active = True
-                    member.save(update_fields=["is_active"])
+                    update_fields = ["is_active"]
+                    if phone_number:
+                        member.phone_number = phone_number
+                        update_fields.append("phone_number")
+                    member.save(update_fields=update_fields)
                     messages.success(request, f"{member.name} was added back to the member list.")
                 else:
-                    Member.objects.create(name=name)
+                    Member.objects.create(name=name, phone_number=phone_number)
                     messages.success(request, f"{name} was added to the member list.")
+            return redirect("home")
+
+        if action == "update_member_phone":
+            member = get_object_or_404(
+                Member,
+                pk=request.POST.get("member_id"),
+                is_active=True,
+            )
+            phone_form = MemberPhoneForm(request.POST)
+            if phone_form.is_valid():
+                member.phone_number = phone_form.cleaned_data["phone_number"]
+                member.save(update_fields=["phone_number"])
+                if member.phone_number:
+                    messages.success(request, f"SMS number saved for {member.name}.")
+                else:
+                    messages.success(request, f"SMS number removed for {member.name}.")
+            else:
+                messages.error(request, phone_form.errors["phone_number"][0])
             return redirect("home")
 
         if action == "remove_member":
@@ -127,6 +177,7 @@ def home(request):
             )
             debit_form = DebitForm(instance=debit_to_edit)
 
+    settlement_sms = request.session.pop("settlement_sms", None)
     debits = (
         Debit.objects.filter(is_settled=False)
         .select_related("member")
@@ -158,6 +209,7 @@ def home(request):
         "members": Member.objects.filter(is_active=True).order_by("name"),
         "debit_to_edit": debit_to_edit,
         "debit_form": debit_form,
+        "settlement_sms": settlement_sms,
     }
     return render(request, "home.html", context)
 
