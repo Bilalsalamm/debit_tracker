@@ -1,9 +1,44 @@
 from decimal import Decimal
+import re
 
 from django import forms
 from django.db.models import Q
 
 from .models import Debit, Member, PersonalExpense
+
+
+class InternationalMobileNumberField(forms.CharField):
+    def __init__(self, **kwargs):
+        kwargs.setdefault("required", False)
+        kwargs.setdefault("max_length", 32)
+        kwargs.setdefault(
+            "widget",
+            forms.TelInput(attrs={"placeholder": "10-digit mobile or +country code"}),
+        )
+        super().__init__(**kwargs)
+
+    def to_python(self, value):
+        value = super().to_python(value)
+        if not value:
+            return ""
+
+        number = re.sub(r"[\s()-]", "", value)
+        if number.isdigit() and len(number) == 10:
+            number = f"+91{number}"
+        elif number.isdigit() and len(number) == 12 and number.startswith("91"):
+            number = f"+{number}"
+        elif number.isdigit() and len(number) == 11 and number.startswith("0"):
+            number = f"+91{number[1:]}"
+
+        if not re.fullmatch(r"\+[1-9]\d{7,14}", number):
+            raise forms.ValidationError(
+                "Enter a valid mobile number, such as 9876543210 or +919876543210."
+            )
+        return number
+
+
+class MemberPhoneForm(forms.Form):
+    phone_number = InternationalMobileNumberField()
 
 
 class DebitForm(forms.ModelForm):

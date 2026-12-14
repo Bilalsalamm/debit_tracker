@@ -4,6 +4,7 @@ from django.utils import timezone
 
 class Member(models.Model):
     name = models.CharField(max_length=50, unique=True)
+    phone_number = models.CharField(max_length=16, blank=True)
     is_active = models.BooleanField(default=True)
 
     def __str__(self):
