@@ -1,4 +1,5 @@
 import csv
+from datetime import date
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
@@ -9,6 +10,7 @@ from django.contrib import messages
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
+from django.utils import timezone
 from django.utils.timezone import localtime
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -16,7 +18,8 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, TableStyle
 
-from .models import Debit, Member
+from .forms import DebitForm, PersonalExpenseForm
+from .models import Debit, Member, PersonalExpense
 
 
 def _history_debits(month):
@@ -35,6 +38,9 @@ def _history_debits(month):
 
 
 def home(request):
+    debit_to_edit = None
+    debit_form = DebitForm()
+
     if request.method == "POST":
         action = request.POST.get("action")
 
@@ -86,6 +92,18 @@ def home(request):
             )
             return redirect("home")
 
+        if action == "edit_debit":
+            debit_to_edit = get_object_or_404(
+                Debit,
+                pk=request.POST.get("debit_id"),
+                is_settled=False,
+            )
+            debit_form = DebitForm(request.POST, instance=debit_to_edit)
+            if debit_form.is_valid():
+                debit_form.save()
+                messages.success(request, "Debit updated.")
+                return redirect("home")
+
         if action == "add_debit":
             amount = Decimal(request.POST.get("amount", "0"))
             member = Member.objects.get(pk=request.POST.get("member"))
@@ -99,22 +117,180 @@ def home(request):
                 note=note,
             )
             return redirect("home")
+    else:
+        edit_id = request.GET.get("edit_debit")
+        if edit_id:
+            debit_to_edit = get_object_or_404(
+                Debit,
+                pk=edit_id,
+                is_settled=False,
+            )
+            debit_form = DebitForm(instance=debit_to_edit)
 
-    debits = Debit.objects.filter(is_settled=False).select_related("member").order_by("-created_at")
+    debits = (
+        Debit.objects.filter(is_settled=False)
+        .select_related("member")
+        .order_by("-created_at", "-pk")
+    )
     total_spent = debits.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     member_totals = (
         debits.values("member_id", "member__name")
         .annotate(total=Sum("amount"))
         .order_by("member__name")
     )
+    member_balances = []
+    for item in member_totals:
+        member_balances.append(
+            {
+                **item,
+                "transactions": list(
+                    debits.filter(member_id=item["member_id"])[:5]
+                ),
+            }
+        )
 
     context = {
         "debits": debits,
+        "older_debits": debits[5:],
         "total_spent": total_spent,
         "member_totals": member_totals,
+        "member_balances": member_balances,
         "members": Member.objects.filter(is_active=True).order_by("name"),
+        "debit_to_edit": debit_to_edit,
+        "debit_form": debit_form,
     }
     return render(request, "home.html", context)
+
+
+def manifest(request):
+    return HttpResponse(
+        """{
+  "name": "PaisaCut - Family Debit Tracker",
+  "short_name": "PaisaCut",
+  "description": "Track and settle family debits.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c0f14",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "/static/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}""",
+        content_type="application/manifest+json",
+    )
+
+
+def service_worker(request):
+    return HttpResponse(
+        """const CACHE_NAME = "paisacut-v1";
+const APP_SHELL = ["/", "/history/"];
+
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", event => {
+  if (event.request.method !== "GET") return;
+  event.respondWith(
+    fetch(event.request)
+      .then(response => {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        return response;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});""",
+        content_type="application/javascript",
+    )
+
+
+def personal_spending(request):
+    expense_to_edit = None
+    if request.method == "POST":
+        expense_id = request.POST.get("expense_id")
+        if expense_id:
+            expense_to_edit = get_object_or_404(PersonalExpense, pk=expense_id)
+        form = PersonalExpenseForm(request.POST, instance=expense_to_edit)
+        if form.is_valid():
+            expense = form.save()
+            action = "updated" if expense_to_edit else "added"
+            messages.success(request, f"Personal expense {action}.")
+            return redirect("personal_spending")
+    else:
+        expense_id = request.GET.get("edit")
+        if expense_id:
+            expense_to_edit = get_object_or_404(PersonalExpense, pk=expense_id)
+        form = PersonalExpenseForm(instance=expense_to_edit)
+
+    today = timezone.localdate()
+    months = []
+    for offset in range(5, -1, -1):
+        month_index = today.year * 12 + today.month - 1 - offset
+        year, zero_based_month = divmod(month_index, 12)
+        months.append(date(year, zero_based_month + 1, 1))
+
+    totals_by_month = {
+        (row["spent_on__year"], row["spent_on__month"]): row["total"]
+        for row in PersonalExpense.objects.filter(spent_on__gte=months[0])
+        .values("spent_on__year", "spent_on__month")
+        .annotate(total=Sum("amount"))
+    }
+    trend = [
+        {
+            "month": month,
+            "total": totals_by_month.get((month.year, month.month), Decimal("0.00")),
+        }
+        for month in months
+    ]
+    max_month_total = max((item["total"] for item in trend), default=Decimal("0.00"))
+    for item in trend:
+        item["percentage"] = (
+            int(item["total"] * 100 / max_month_total)
+            if max_month_total
+            else 0
+        )
+
+    return render(
+        request,
+        "personal_spending.html",
+        {
+            "form": form,
+            "expense_to_edit": expense_to_edit,
+            "expenses": PersonalExpense.objects.all(),
+            "trend": trend,
+            "current_month_total": totals_by_month.get(
+                (today.year, today.month),
+                Decimal("0.00"),
+            ),
+            "six_month_total": sum(
+                (item["total"] for item in trend),
+                Decimal("0.00"),
+            ),
+        },
+    )
 
 
 def transaction_history(request):

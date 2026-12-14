@@ -1,13 +1,198 @@
+import json
 from datetime import datetime
 from decimal import Decimal
 
 from django.test import TestCase
 from django.utils import timezone
 
-from .models import Debit, Member
+from .models import Debit, Member, PersonalExpense
 
 
 class MemberManagementTests(TestCase):
+    def test_moving_car_animation_is_limited_to_personal_spending_page(self):
+        personal_response = self.client.get("/personal-spending/")
+        home_response = self.client.get("/")
+
+        self.assertContains(personal_response, 'class="drive-scene"')
+        self.assertContains(personal_response, "prefers-reduced-motion: reduce")
+        self.assertNotContains(home_response, 'class="drive-scene"')
+
+    def test_unsettled_debit_can_be_edited_from_its_pencil_icon(self):
+        hilal = Member.objects.get(name="Hilal")
+        umma = Member.objects.get(name="Umma")
+        debit = Debit.objects.create(
+            member=hilal,
+            amount=Decimal("10.00"),
+            category="Food",
+            note="Original note",
+        )
+
+        edit_page = self.client.get("/", {"edit_debit": debit.pk})
+
+        self.assertContains(edit_page, "Edit Debit")
+        self.assertContains(edit_page, f'aria-label="Edit debit for {hilal.name}"')
+        self.assertContains(edit_page, f'name="debit_id" value="{debit.pk}"')
+
+        response = self.client.post(
+            "/",
+            {
+                "action": "edit_debit",
+                "debit_id": debit.pk,
+                "member": umma.pk,
+                "amount": "25.50",
+                "category": "Travel",
+                "note": "Updated note",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        debit.refresh_from_db()
+        self.assertEqual(debit.member, umma)
+        self.assertEqual(debit.amount, Decimal("25.50"))
+        self.assertEqual(debit.category, "Travel")
+        self.assertEqual(debit.note, "Updated note")
+
+    def test_personal_expense_entry_has_separate_totals_and_six_month_trend(self):
+        member = Member.objects.get(name="Hilal")
+        Debit.objects.create(member=member, amount=Decimal("50.00"))
+
+        response = self.client.post(
+            "/personal-spending/",
+            {
+                "amount": "18.75",
+                "spent_on": timezone.localdate().isoformat(),
+                "category": "Lunch",
+                "note": "Work lunch",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        expense = PersonalExpense.objects.get()
+        self.assertEqual(expense.amount, Decimal("18.75"))
+        self.assertEqual(expense.category, "Lunch")
+
+        personal_response = self.client.get("/personal-spending/")
+        self.assertContains(personal_response, "₹18.75")
+        self.assertContains(personal_response, "Work lunch")
+        self.assertContains(personal_response, 'role="listitem"', count=6)
+
+        home_response = self.client.get("/")
+        self.assertContains(home_response, "₹50.00")
+        self.assertNotContains(home_response, "₹68.75")
+
+    def test_personal_expense_can_be_edited_and_invalid_amount_is_rejected(self):
+        expense = PersonalExpense.objects.create(
+            amount=Decimal("12.00"),
+            spent_on=timezone.localdate(),
+            category="Food",
+        )
+
+        response = self.client.post(
+            "/personal-spending/",
+            {
+                "expense_id": expense.pk,
+                "amount": "15.50",
+                "spent_on": timezone.localdate().isoformat(),
+                "category": "Travel",
+                "note": "Bus fare",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        expense.refresh_from_db()
+        self.assertEqual(expense.amount, Decimal("15.50"))
+        self.assertEqual(expense.category, "Travel")
+
+        invalid_response = self.client.post(
+            "/personal-spending/",
+            {
+                "amount": "0",
+                "spent_on": timezone.localdate().isoformat(),
+                "category": "Food",
+                "note": "",
+            },
+        )
+
+        self.assertEqual(invalid_response.status_code, 200)
+        self.assertEqual(PersonalExpense.objects.count(), 1)
+        self.assertContains(invalid_response, "greater than or equal to 0.01")
+
+    def test_personal_expense_category_is_blank_when_not_provided(self):
+        response = self.client.post(
+            "/personal-spending/",
+            {
+                "amount": "8.00",
+                "spent_on": timezone.localdate().isoformat(),
+                "note": "Coffee",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        expense = PersonalExpense.objects.get()
+        self.assertEqual(expense.category, "")
+        page_response = self.client.get("/personal-spending/")
+        self.assertNotContains(page_response, '<span class="tag">General</span>')
+
+    def test_dashboard_has_member_eye_and_single_ledger_eye(self):
+        member = Member.objects.get(name="Hilal")
+        for index in range(6):
+            Debit.objects.create(
+                member=member,
+                amount=Decimal("12.00"),
+                note=f"Eye icon test {index}",
+            )
+
+        response = self.client.get("/")
+
+        self.assertContains(response, 'class="balance-eye"', count=1)
+        self.assertContains(response, 'class="ledger-eye"', count=1)
+        self.assertContains(response, "View latest balance transitions for Hilal")
+        self.assertContains(response, 'id="all-transactions-button"', count=1)
+
+    def test_dashboard_shows_older_debits_in_same_table_without_repeating_preview(self):
+        member = Member.objects.get(name="Hilal")
+        for index in range(6):
+            Debit.objects.create(
+                member=member,
+                amount=Decimal("1.00"),
+                note=f"Latest purchase {index}",
+            )
+
+        response = self.client.get("/")
+
+        self.assertContains(response, 'class="older-debit-row" hidden')
+        self.assertContains(response, 'scope="col">Date', count=1)
+        self.assertContains(response, "Latest purchase 0", count=1)
+        self.assertContains(response, "Latest purchase 5", count=2)
+
+    def test_dashboard_hides_eye_when_only_five_or_fewer_debits_exist(self):
+        member = Member.objects.get(name="Hilal")
+        for index in range(5):
+            Debit.objects.create(
+                member=member,
+                amount=Decimal("1.00"),
+                note=f"Preview purchase {index}",
+            )
+
+        response = self.client.get("/")
+
+        self.assertNotContains(response, 'id="all-transactions-button"')
+        self.assertNotContains(response, 'class="older-debit-row"')
+
+    def test_mobile_install_files_are_available(self):
+        manifest_response = self.client.get("/manifest.webmanifest")
+        worker_response = self.client.get("/sw.js")
+        manifest = json.loads(manifest_response.content)
+
+        self.assertEqual(manifest_response["Content-Type"], "application/manifest+json")
+        self.assertContains(manifest_response, "PaisaCut")
+        self.assertEqual(
+            [icon["sizes"] for icon in manifest["icons"]],
+            ["192x192", "512x512"],
+        )
+        self.assertEqual(worker_response["Content-Type"], "application/javascript")
+        self.assertContains(worker_response, "self.addEventListener")
+
     def test_dashboard_lists_members_and_allows_adding_another(self):
         response = self.client.get("/")
 

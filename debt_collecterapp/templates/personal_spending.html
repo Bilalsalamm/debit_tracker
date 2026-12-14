@@ -1,0 +1,1117 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f59e0b">
+    <title>Personal Spending | PaisaCut</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #090b0f;
+            --surface: #11151d;
+            --surface-elevated: #171c27;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(245, 158, 11, 0.36);
+            --ink: #f8fafc;
+            --ink-secondary: #cbd5e1;
+            --muted: #8b95a7;
+            --gold: #f59e0b;
+            --gold-bright: #fbbf24;
+            --gold-glow: rgba(245, 158, 11, 0.16);
+            --gold-soft: rgba(245, 158, 11, 0.11);
+            --emerald: #34d399;
+            --emerald-soft: rgba(52, 211, 153, 0.12);
+            --emerald-border: rgba(52, 211, 153, 0.28);
+            --rose: #fb7185;
+            --rose-soft: rgba(251, 113, 133, 0.12);
+            --rose-border: rgba(251, 113, 133, 0.28);
+            --radius-xl: 24px;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --radius-pill: 999px;
+            --shadow-card: 0 20px 45px -24px rgba(0, 0, 0, 0.75);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            background:
+                radial-gradient(circle 540px at 82% -4%, rgba(245, 158, 11, 0.14), transparent 70%),
+                radial-gradient(circle 420px at 12% 18%, rgba(56, 189, 248, 0.05), transparent 68%),
+                var(--bg);
+            color: var(--ink);
+            font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .wrap {
+            width: min(1160px, calc(100% - 36px));
+            margin: 0 auto;
+            padding: 28px 0 80px;
+        }
+
+        /* Clean Open Header (No Floating Box) */
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            color: var(--ink);
+            font-weight: 800;
+            font-size: 1.05rem;
+            letter-spacing: -0.02em;
+            text-decoration: none;
+        }
+
+        .brand-logo {
+            display: block;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            object-fit: cover;
+            border: 1px solid rgba(245, 158, 11, 0.25);
+        }
+
+        .nav-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: var(--radius-pill);
+            color: var(--ink);
+            font-size: 0.84rem;
+            font-weight: 650;
+            text-decoration: none;
+            transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+        }
+
+        .nav-link:hover {
+            border-color: var(--border-hover);
+            background: var(--gold-soft);
+            color: var(--gold-bright);
+        }
+
+        .page-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .drive-scene {
+            position: relative;
+            height: 82px;
+            margin: -4px 0 24px;
+            overflow: hidden;
+            border: 1px solid rgba(245, 158, 11, 0.12);
+            border-radius: 18px;
+            background:
+                radial-gradient(ellipse at 18% 100%, rgba(52, 211, 153, 0.12), transparent 44%),
+                radial-gradient(ellipse at 82% 0%, rgba(245, 158, 11, 0.11), transparent 48%),
+                linear-gradient(110deg, rgba(23, 28, 39, 0.88), rgba(17, 21, 29, 0.92));
+        }
+
+        .drive-scene::before,
+        .drive-scene::after {
+            position: absolute;
+            right: -4%;
+            bottom: 21px;
+            left: -4%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.28), transparent);
+            content: "";
+        }
+
+        .drive-scene::after {
+            bottom: 0;
+            height: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            background: linear-gradient(180deg, rgba(5, 7, 10, 0.05), rgba(5, 7, 10, 0.28));
+        }
+
+        .drive-lane {
+            position: absolute;
+            z-index: 1;
+            right: 0;
+            bottom: 9px;
+            left: 0;
+            height: 2px;
+            background: repeating-linear-gradient(
+                90deg,
+                rgba(245, 158, 11, 0.55) 0 22px,
+                transparent 22px 42px
+            );
+            animation: lane-scroll 0.8s linear infinite;
+        }
+
+        .drive-car {
+            position: absolute;
+            z-index: 2;
+            bottom: 13px;
+            left: -82px;
+            width: 68px;
+            height: 46px;
+            color: var(--gold-bright);
+            filter: drop-shadow(0 5px 8px rgba(245, 158, 11, 0.22));
+            animation: car-drive 13s linear infinite;
+        }
+
+        .drive-car-body {
+            fill: #f59e0b;
+        }
+
+        .drive-car-window {
+            fill: #202936;
+        }
+
+        .drive-car-wheel {
+            fill: #090b0f;
+            stroke: #fcd34d;
+            stroke-width: 1.5;
+        }
+
+        .drive-car-hub {
+            fill: #cbd5e1;
+        }
+
+        .drive-light {
+            position: absolute;
+            right: 12%;
+            bottom: 23px;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--gold-bright);
+            box-shadow: 0 0 12px 3px rgba(245, 158, 11, 0.4);
+            animation: light-pulse 2.4s ease-in-out infinite;
+        }
+
+        @keyframes car-drive {
+            0% { left: -82px; }
+            100% { left: calc(100% + 82px); }
+        }
+
+        @keyframes lane-scroll {
+            to { background-position: -42px 0; }
+        }
+
+        @keyframes light-pulse {
+            50% { opacity: 0.35; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .drive-car,
+            .drive-lane,
+            .drive-light {
+                animation: none;
+            }
+
+            .drive-car {
+                left: calc(50% - 34px);
+            }
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 8px;
+            padding: 4px 11px;
+            border: 1px solid rgba(245, 158, 11, 0.24);
+            border-radius: var(--radius-pill);
+            background: var(--gold-soft);
+            color: var(--gold-bright);
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .eyebrow-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 8px var(--gold);
+        }
+
+        h1 {
+            margin: 0;
+            font-family: "Instrument Serif", Georgia, serif;
+            font-size: clamp(2.2rem, 4.4vw, 3.1rem);
+            font-weight: 400;
+            line-height: 1.05;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+        }
+
+        .sub {
+            margin: 8px 0 0;
+            max-width: 54ch;
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .messages {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        .msg {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            background: var(--surface);
+            font-size: 0.88rem;
+            font-weight: 550;
+        }
+
+        .msg.success {
+            border-color: var(--emerald-border);
+            background: var(--emerald-soft);
+            color: var(--emerald);
+        }
+
+        .msg.error {
+            border-color: var(--rose-border);
+            background: var(--rose-soft);
+            color: var(--rose);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .kpi-card {
+            position: relative;
+            padding: 22px 24px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            background: var(--surface);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .kpi-card.featured {
+            background:
+                radial-gradient(circle at 100% 0%, rgba(245, 158, 11, 0.16), transparent 65%),
+                linear-gradient(160deg, #171c27 0%, #11151d 100%);
+            border-color: rgba(245, 158, 11, 0.28);
+        }
+
+        .kpi-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--muted);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .kpi-pill {
+            padding: 2px 8px;
+            border-radius: var(--radius-pill);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--ink-secondary);
+            font-size: 0.68rem;
+            font-weight: 650;
+            letter-spacing: 0.02em;
+            text-transform: none;
+        }
+
+        .kpi-card.featured .kpi-pill {
+            background: var(--gold-soft);
+            color: var(--gold-bright);
+        }
+
+        .kpi-value {
+            display: block;
+            margin-top: 10px;
+            font-size: clamp(1.75rem, 3.1vw, 2.35rem);
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.04em;
+            color: var(--ink);
+        }
+
+        .kpi-sub {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        .workbench {
+            display: grid;
+            grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            background: var(--surface);
+            box-shadow: var(--shadow-card);
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .panel-title {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 750;
+            letter-spacing: -0.025em;
+        }
+
+        .panel-sub {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 0.83rem;
+        }
+
+        .mode-badge {
+            flex-shrink: 0;
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            background: var(--gold-soft);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            color: var(--gold-bright);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .form-fields {
+            display: grid;
+            gap: 14px;
+        }
+
+        .field label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--ink-secondary);
+            font-size: 0.79rem;
+            font-weight: 650;
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            width: 100%;
+            min-height: 44px;
+            padding: 10px 13px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            background: var(--surface-elevated);
+            color: var(--ink);
+            font: inherit;
+            font-size: 0.9rem;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+        }
+
+        .field input:hover,
+        .field select:hover,
+        .field textarea:hover {
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            outline: none;
+            background: #1c2230;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px var(--gold-glow);
+        }
+
+        .field input::-webkit-calendar-picker-indicator {
+            filter: invert(0.85);
+            cursor: pointer;
+        }
+
+        .field-error,
+        .form-error {
+            margin: 5px 0 0;
+            color: var(--rose);
+            font-size: 0.78rem;
+            font-weight: 550;
+        }
+
+        .submit-btn {
+            width: 100%;
+            min-height: 46px;
+            margin-top: 6px;
+            padding: 11px 18px;
+            border: 0;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+            color: #120d04;
+            font: inherit;
+            font-size: 0.9rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            cursor: pointer;
+            box-shadow: 0 10px 24px -10px rgba(245, 158, 11, 0.65);
+            transition: transform 0.14s ease, filter 0.14s ease;
+        }
+
+        .submit-btn:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .cancel-edit {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 12px;
+            padding: 7px 12px;
+            border-radius: var(--radius-md);
+            color: var(--muted);
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .cancel-edit:hover {
+            color: var(--ink);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .trend-panel {
+            justify-content: space-between;
+        }
+
+        .trend-chart {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 12px;
+            align-items: end;
+            min-height: 245px;
+            padding: 16px 8px 4px;
+        }
+
+        .trend-month {
+            display: grid;
+            grid-template-rows: auto 176px auto;
+            gap: 9px;
+            min-width: 0;
+            text-align: center;
+        }
+
+        .trend-amount {
+            overflow: hidden;
+            color: var(--ink-secondary);
+            font-size: 0.74rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .bar-track {
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            height: 176px;
+            padding: 0 4px;
+            border-radius: 12px;
+            background:
+                linear-gradient(to top, rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 100% / 100% 44px repeat-y,
+                rgba(255, 255, 255, 0.015);
+        }
+
+        .bar {
+            width: min(40px, 82%);
+            min-height: 5px;
+            border-radius: 9px 9px 3px 3px;
+            background: linear-gradient(180deg, var(--gold-bright) 0%, #d97706 100%);
+            box-shadow: 0 0 18px -4px rgba(245, 158, 11, 0.45);
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+
+        .trend-month:hover .bar {
+            filter: brightness(1.12);
+            transform: scaleX(1.06);
+        }
+
+        .trend-month:hover .trend-amount {
+            color: var(--gold-bright);
+        }
+
+        .month-label {
+            color: var(--muted);
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+        }
+
+        .trend-foot {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 0.78rem;
+        }
+
+        .ledger-card {
+            margin-top: 22px;
+            padding: 0;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            background: var(--surface);
+            box-shadow: var(--shadow-card);
+        }
+
+        .ledger-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.015);
+        }
+
+        .ledger-title-wrap {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .ledger-title {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 750;
+            letter-spacing: -0.02em;
+        }
+
+        .count-pill {
+            padding: 3px 10px;
+            border-radius: var(--radius-pill);
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.76rem;
+            font-weight: 650;
+        }
+
+        .ledger-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-input {
+            min-width: 210px;
+            height: 36px;
+            padding: 0 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-pill);
+            background: var(--surface-elevated);
+            color: var(--ink);
+            font: inherit;
+            font-size: 0.82rem;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .search-input::placeholder {
+            color: var(--muted);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px var(--gold-glow);
+        }
+
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(11, 14, 20, 0.45);
+        }
+
+        .filter-chip {
+            padding: 5px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-pill);
+            background: transparent;
+            color: var(--muted);
+            font: inherit;
+            font-size: 0.76rem;
+            font-weight: 650;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .filter-chip:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            color: var(--ink);
+        }
+
+        .filter-chip.active {
+            border-color: rgba(245, 158, 11, 0.4);
+            background: var(--gold-soft);
+            color: var(--gold-bright);
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        thead th {
+            padding: 13px 20px;
+            background: rgba(23, 28, 39, 0.72);
+            color: var(--muted);
+            font-size: 0.7rem;
+            font-weight: 750;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 15px 20px;
+            border-top: 1px solid var(--border);
+            font-size: 0.88rem;
+            vertical-align: middle;
+        }
+
+        tbody tr {
+            transition: background-color 0.14s ease;
+        }
+
+        tbody tr:hover td {
+            background: rgba(255, 255, 255, 0.025);
+        }
+
+        .date-cell {
+            color: var(--ink-secondary);
+            font-weight: 550;
+            white-space: nowrap;
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border: 1px solid rgba(245, 158, 11, 0.22);
+            border-radius: var(--radius-pill);
+            background: var(--gold-soft);
+            color: var(--gold-bright);
+            font-size: 0.75rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .note-cell {
+            color: var(--ink);
+            max-width: 38ch;
+        }
+
+        .amount-cell {
+            color: var(--rose);
+            font-weight: 750;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .edit-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 11px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: var(--surface-elevated);
+            color: var(--ink-secondary);
+            font-size: 0.78rem;
+            font-weight: 650;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+
+        .edit-btn:hover {
+            border-color: var(--border-hover);
+            color: var(--gold-bright);
+            background: var(--gold-soft);
+        }
+
+        .empty {
+            padding: 40px 20px;
+            color: var(--muted);
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 920px) {
+            .workbench {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .wrap {
+                width: calc(100% - 24px);
+                padding-top: 20px;
+            }
+            .nav {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+                margin-bottom: 24px;
+            }
+            .kpi-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            .panel {
+                padding: 18px;
+                border-radius: var(--radius-lg);
+            }
+            .trend-chart {
+                gap: 6px;
+                padding-inline: 2px;
+            }
+            .trend-amount {
+                font-size: 0.65rem;
+            }
+            .ledger-top,
+            .filter-bar {
+                padding-inline: 16px;
+            }
+            .search-input {
+                width: 100%;
+                min-width: 0;
+            }
+            thead th,
+            tbody td {
+                padding: 12px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header class="nav">
+            <a class="brand" href="{% url 'home' %}">
+                <img class="brand-logo" src="{% static 'logo.png' %}" alt="">
+                <span>PaisaCut</span>
+            </a>
+            <nav class="nav-actions" aria-label="Main navigation">
+                <a class="nav-link" href="{% url 'home' %}">← Family dashboard</a>
+                <a class="nav-link" href="{% url 'history' %}">Family history</a>
+            </nav>
+        </header>
+
+        {% if messages %}
+        <div class="messages" role="status">
+            {% for message in messages %}
+            <div class="msg {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <main>
+            <section class="page-header">
+                <div>
+                    <p class="eyebrow"><span class="eyebrow-dot"></span>Personal finances · separate from family debits</p>
+                    <h1>Personal Spending</h1>
+                    <p class="sub">Record your own expenses and follow your spending month by month.</p>
+                </div>
+            </section>
+
+            <div class="drive-scene" aria-hidden="true">
+                <span class="drive-light"></span>
+                <span class="drive-lane"></span>
+                <svg class="drive-car" viewBox="0 0 80 50" fill="none">
+                    <path class="drive-car-body" d="M7 30v-7a5 5 0 0 1 5-5h8l9-11h22l10 11h8a5 5 0 0 1 5 5v7h-5a8 8 0 0 0-16 0H28a8 8 0 0 0-16 0H7Z"></path>
+                    <path class="drive-car-window" d="m25 17 7-8h17l7 8H25Z"></path>
+                    <circle class="drive-car-wheel" cx="20" cy="31" r="6"></circle>
+                    <circle class="drive-car-wheel" cx="61" cy="31" r="6"></circle>
+                    <circle class="drive-car-hub" cx="20" cy="31" r="2"></circle>
+                    <circle class="drive-car-hub" cx="61" cy="31" r="2"></circle>
+                </svg>
+            </div>
+
+            <section class="kpi-grid" aria-label="Personal spending totals">
+                <div class="kpi-card featured">
+                    <div class="kpi-label">
+                        <span>This month</span>
+                        <span class="kpi-pill">Current month</span>
+                    </div>
+                    <strong class="kpi-value">₹{{ current_month_total|floatformat:2 }}</strong>
+                    <p class="kpi-sub">Personal spending recorded this month</p>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">
+                        <span>Last 6 months</span>
+                        <span class="kpi-pill">6-month total</span>
+                    </div>
+                    <strong class="kpi-value">₹{{ six_month_total|floatformat:2 }}</strong>
+                    <p class="kpi-sub">Total personal spending across the last six months</p>
+                </div>
+            </section>
+
+            <div class="workbench">
+                <section class="panel" aria-labelledby="expense-form-title">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title" id="expense-form-title">{% if expense_to_edit %}Edit expense{% else %}Add personal expense{% endif %}</h2>
+                            <p class="panel-sub">Only saved to your personal spending records.</p>
+                        </div>
+                        <span class="mode-badge">{% if expense_to_edit %}Editing{% else %}New entry{% endif %}</span>
+                    </div>
+
+                    <form method="post" action="{% url 'personal_spending' %}" class="form-fields">
+                        {% csrf_token %}
+                        {% if expense_to_edit %}
+                        <input type="hidden" name="expense_id" value="{{ expense_to_edit.pk }}">
+                        {% endif %}
+                        {% for field in form %}
+                        <div class="field">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                            <p class="field-error">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                        <p class="form-error">{{ error }}</p>
+                        {% endfor %}
+                        <button class="submit-btn" type="submit">{% if expense_to_edit %}Save changes{% else %}Save expense{% endif %}</button>
+                    </form>
+
+                    {% if expense_to_edit %}
+                    <a class="cancel-edit" href="{% url 'personal_spending' %}">Cancel editing</a>
+                    {% endif %}
+                </section>
+
+                <section class="panel trend-panel" aria-labelledby="trend-title">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title" id="trend-title">Monthly spending trend</h2>
+                            <p class="panel-sub">Your totals for the latest six months, including zero-spend months.</p>
+                        </div>
+                        <span class="mode-badge">6M Trend</span>
+                    </div>
+
+                    <div class="trend-chart" role="list" aria-label="Monthly spending amounts">
+                        {% for item in trend %}
+                        <div class="trend-month" role="listitem" title="{{ item.month|date:'F Y' }}: ₹{{ item.total|floatformat:2 }}">
+                            <span class="trend-amount">₹{{ item.total|floatformat:0 }}</span>
+                            <div class="bar-track">
+                                <span class="bar" style="height: {{ item.percentage }}%;"></span>
+                            </div>
+                            <span class="month-label">{{ item.month|date:"M" }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="trend-foot">
+                        <span>Hover any bar for monthly total</span>
+                        <span>INR (₹)</span>
+                    </div>
+                </section>
+            </div>
+
+            <section class="ledger-card" aria-labelledby="expense-list-title">
+                <div class="ledger-top">
+                    <div class="ledger-title-wrap">
+                        <h2 class="ledger-title" id="expense-list-title">Personal expenses</h2>
+                        <span class="count-pill" id="visibleCountPill">{{ expenses|length }} entr{{ expenses|length|pluralize:"y,ies" }}</span>
+                    </div>
+                    <div class="ledger-controls">
+                        <input
+                            type="search"
+                            id="expenseSearch"
+                            class="search-input"
+                            placeholder="Search e.g. Food, note..."
+                            aria-label="Search personal expenses"
+                        >
+                    </div>
+                </div>
+
+                <div class="filter-bar" id="categoryFilterBar" role="group" aria-label="Filter by category">
+                    <button type="button" class="filter-chip active" data-category="all">All</button>
+                    <button type="button" class="filter-chip" data-category="Food">Food</button>
+                    {% for expense in expenses %}
+                        {% if expense.category %}
+                        <button type="button" class="filter-chip" data-category="{{ expense.category|escape }}">{{ expense.category }}</button>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                <div class="table-scroll">
+                    <table id="expensesTable">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Category</th>
+                                <th scope="col">Note</th>
+                                <th scope="col">Amount</th>
+                                <th scope="col">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in expenses %}
+                            <tr
+                                class="expense-row"
+                                data-category="{{ expense.category|default:'Food'|escape }}"
+                                data-search="{{ expense.category|default:''|lower }} {{ expense.note|default:''|lower }} {{ expense.spent_on|date:'d M Y'|lower }}"
+                            >
+                                <td class="date-cell">{{ expense.spent_on|date:"d M Y" }}</td>
+                                <td><span class="tag">{{ expense.category|default:"Food" }}</span></td>
+                                <td class="note-cell">{{ expense.note|default:"—" }}</td>
+                                <td class="amount-cell">− ₹{{ expense.amount|floatformat:2 }}</td>
+                                <td><a class="edit-btn" href="{% url 'personal_spending' %}?edit={{ expense.pk }}">Edit</a></td>
+                            </tr>
+                            {% empty %}
+                            <tr class="empty-row"><td class="empty" colspan="5">No personal expenses recorded yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const filterBar = document.getElementById("categoryFilterBar");
+            if (filterBar) {
+                const seen = new Set(["all"]);
+                Array.from(filterBar.querySelectorAll(".filter-chip")).forEach((btn) => {
+                    const key = (btn.dataset.category || "").toLowerCase();
+                    if (seen.has(key)) {
+                        btn.remove();
+                    } else {
+                        seen.add(key);
+                    }
+                });
+            }
+
+            const rows = Array.from(document.querySelectorAll("tbody tr.expense-row"));
+            const searchInput = document.getElementById("expenseSearch");
+            const countPill = document.getElementById("visibleCountPill");
+            let activeCategory = "all";
+
+            function applyFilters() {
+                const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+                let visible = 0;
+
+                rows.forEach((row) => {
+                    const rowCat = (row.dataset.category || "").toLowerCase();
+                    const rowText = row.dataset.search || "";
+                    const matchesCat = activeCategory === "all" || rowCat === activeCategory.toLowerCase();
+                    const matchesQuery = !query || rowText.includes(query);
+                    const show = matchesCat && matchesQuery;
+                    row.style.display = show ? "" : "none";
+                    if (show) visible += 1;
+                });
+
+                if (countPill && rows.length > 0) {
+                    const word = visible === 1 ? "entry" : "entries";
+                    countPill.textContent =
+                        activeCategory === "all" && !query
+                            ? `${rows.length} ${word}`
+                            : `${visible} of ${rows.length} ${word}`;
+                }
+            }
+
+            if (filterBar) {
+                filterBar.addEventListener("click", (e) => {
+                    const chip = e.target.closest(".filter-chip");
+                    if (!chip) return;
+                    activeCategory = chip.dataset.category || "all";
+                    filterBar.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
+                    chip.classList.add("active");
+                    applyFilters();
+                });
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener("input", applyFilters);
+            }
+        })();
+    </script>
+</body>
+</html>

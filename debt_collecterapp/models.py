@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 
 class Member(models.Model):
@@ -30,3 +31,17 @@ class Debit(models.Model):
 
     def __str__(self):
         return f"{self.member} - {self.amount}"
+
+
+class PersonalExpense(models.Model):
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    spent_on = models.DateField(default=timezone.localdate)
+    category = models.CharField(max_length=50, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-spent_on", "-pk"]
+
+    def __str__(self):
+        return f"{self.category or 'Personal expense'} - {self.amount}"
