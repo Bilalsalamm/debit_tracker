@@ -223,7 +223,7 @@ class MemberManagementTests(TestCase):
 
         response = self.client.get("/")
 
-        self.assertContains(response, 'class="older-debit-row" hidden')
+        self.assertContains(response, 'class="transaction-row older-debit-row" hidden')
         self.assertContains(response, 'scope="col">Date', count=1)
         self.assertContains(response, "Latest purchase 0", count=1)
         self.assertContains(response, "Latest purchase 5", count=2)
@@ -242,7 +242,7 @@ class MemberManagementTests(TestCase):
         self.assertNotContains(response, 'id="all-transactions-button"')
         self.assertNotContains(response, 'class="older-debit-row"')
 
-    def test_dashboard_filters_transactions_by_status_and_groups_them_by_day(self):
+    def test_dashboard_filters_transactions_by_status_without_date_dividers(self):
         member = Member.objects.get(name="Hilal")
         Debit.objects.create(
             member=member,
@@ -262,7 +262,7 @@ class MemberManagementTests(TestCase):
 
         self.assertContains(all_response, "Open purchase")
         self.assertContains(all_response, "Settled purchase")
-        self.assertContains(all_response, 'class="date-divider')
+        self.assertNotContains(all_response, 'class="date-divider')
         self.assertContains(all_response, 'class="settled-badge">Settled</span>')
         self.assertContains(settled_response, "Settled purchase")
         self.assertNotContains(settled_response, 'aria-label="Edit debit for Hilal"')
@@ -285,7 +285,9 @@ class MemberManagementTests(TestCase):
         self.assertContains(response, '<details class="box member-management">')
         self.assertContains(response, "Manage your family list and SMS settings.")
         self.assertContains(response, 'id="open-debit-sheet"')
-        self.assertContains(response, '<dialog')
+        self.assertContains(response, 'id="debit-form"')
+        self.assertContains(response, 'class="box debit-card"')
+        self.assertNotContains(response, '<dialog id="debit-form"')
 
     def test_transaction_card_renders_legacy_open_debits_context(self):
         member = Member.objects.get(name="Hilal")

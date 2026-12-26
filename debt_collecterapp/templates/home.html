@@ -1256,15 +1256,22 @@
                 padding: 10px;
             }
 
-            .ledger-card tbody tr {
+            .ledger-card tbody tr.transaction-row {
                 position: relative;
                 display: grid;
                 grid-template-columns: minmax(0, 1fr) auto;
-                gap: 6px 10px;
-                padding: 12px 44px 12px 12px;
+                grid-template-areas:
+                    "member amount"
+                    "date amount"
+                    "category actions"
+                    "note actions";
+                align-items: center;
+                gap: 7px 12px;
+                padding: 14px;
                 border: 1px solid var(--border);
-                border-radius: 13px;
-                background: rgba(26, 34, 48, 0.48);
+                border-radius: 15px;
+                background: linear-gradient(145deg, rgba(31, 40, 56, 0.92), rgba(21, 28, 40, 0.92));
+                box-shadow: inset 3px 0 0 rgba(246, 184, 74, 0.72);
             }
 
             .ledger-card tbody td {
@@ -1273,36 +1280,64 @@
             }
 
             .ledger-card tbody td:nth-child(1) {
-                grid-column: 1 / -1;
+                grid-area: date;
                 color: var(--muted);
                 font-size: 0.72rem;
             }
 
             .ledger-card tbody td:nth-child(2) {
+                grid-area: member;
                 font-weight: 800;
+                font-size: 0.94rem;
             }
 
             .ledger-card tbody td:nth-child(3) {
-                grid-column: 1;
+                grid-area: category;
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 5px;
             }
 
             .ledger-card tbody td:nth-child(4) {
-                grid-column: 1;
+                grid-area: note;
                 color: var(--muted);
                 font-size: 0.78rem;
+                overflow-wrap: anywhere;
             }
 
             .ledger-card tbody td:nth-child(5) {
-                grid-column: 2;
-                grid-row: 2;
-                align-self: end;
+                grid-area: amount;
+                align-self: start;
+                padding-top: 1px;
+                color: #fff;
+                font-size: 0.96rem;
+                font-variant-numeric: tabular-nums;
+                text-align: right;
             }
 
             .ledger-card tbody td:nth-child(6) {
-                position: absolute;
-                right: 8px;
-                bottom: 8px;
+                grid-area: actions;
+                position: static;
                 width: auto;
+                justify-self: end;
+                align-self: center;
+            }
+
+            .ledger-card .debit-edit-link {
+                width: 36px;
+                height: 36px;
+                border-radius: 11px;
+                background: rgba(246, 184, 74, 0.08);
+            }
+
+            .ledger-card .tag {
+                padding: 4px 9px;
+                font-size: 0.72rem;
+            }
+
+            .ledger-card .settled-badge {
+                margin-left: 0;
             }
 
             .ledger-card .empty-row {
@@ -1400,16 +1435,6 @@
             color: var(--ink);
         }
 
-        .date-divider td {
-            padding: 12px 18px 7px;
-            border: 0;
-            color: var(--muted);
-            font-size: 0.72rem;
-            font-weight: 750;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-        }
-
         .ledger-card tbody .settled-badge {
             display: inline-block;
             margin-left: 5px;
@@ -1423,42 +1448,6 @@
 
         .ledger-card tbody [hidden] {
             display: none !important;
-        }
-
-        dialog.debit-sheet:not([open]) {
-            display: block;
-        }
-
-        .debit-sheet {
-            position: static;
-            inset: auto;
-            width: 100%;
-            max-width: none;
-            max-height: none;
-            margin: 0;
-            padding: 22px;
-            overflow: visible;
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            background: var(--surface);
-            color: var(--ink);
-        }
-
-        .debit-sheet::backdrop {
-            background: rgba(3, 7, 18, 0.76);
-            backdrop-filter: blur(5px);
-        }
-
-        .debit-sheet-head {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 12px;
-        }
-
-        .debit-sheet-close {
-            display: none;
-            flex: 0 0 36px;
         }
 
         .member-management {
@@ -1517,49 +1506,9 @@
         }
 
         @media (max-width: 720px) {
-            dialog.debit-sheet:not([open]) {
-                display: none;
-            }
-
-            dialog.debit-sheet[open] {
-                position: fixed;
-                inset: auto 0 0;
-                width: 100%;
-                max-width: none;
-                max-height: 85vh;
-                max-height: 85dvh;
-                margin: 0;
-                padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
-                overflow-y: auto;
-                overscroll-behavior: contain;
-                border: 1px solid var(--border-strong);
-                border-bottom: 0;
-                border-radius: 24px 24px 0 0;
-                background: var(--surface);
-                color: var(--ink);
-            }
-
-            .debit-sheet-close {
-                display: inline-grid;
-                place-items: center;
-            }
-
             .transaction-filters {
                 padding-right: 14px;
                 padding-left: 14px;
-            }
-
-            .date-divider td {
-                display: block;
-                width: auto;
-                padding: 9px 2px 2px;
-            }
-
-            .ledger-card tbody tr.date-divider {
-                display: block;
-                padding: 0;
-                border: 0;
-                background: transparent;
             }
         }
     </style>
@@ -1647,18 +1596,17 @@
 
         <div class="main-workspace">
             <aside class="sidebar-stack" aria-label="Entry and member controls">
-                <dialog
+                <section
                     id="debit-form"
-                    class="box debit-sheet"
+                    class="box debit-card"
                     aria-labelledby="debit-form-heading"
                     data-editing="{% if debit_to_edit %}true{% else %}false{% endif %}"
                 >
-                    <div class="box-head debit-sheet-head">
+                    <div class="box-head">
                         <div>
                             <h2 id="debit-form-heading">{% if debit_to_edit %}Edit Debit{% else %}Add Debit{% endif %}</h2>
                             <p>{% if debit_to_edit %}Update this unsettled debit.{% else %}Record a new expense for a family member.{% endif %}</p>
                         </div>
-                        <button class="dialog-close debit-sheet-close" type="button" aria-label="Close Add Debit">×</button>
                     </div>
                     {% if debit_to_edit %}
                     <form method="post" class="stack-form">
@@ -1716,7 +1664,7 @@
                         <button class="btn-primary" type="submit">Save Debit →</button>
                     </form>
                     {% endif %}
-                </dialog>
+                </section>
 
                 <details class="box member-management">
                     <summary class="member-management-summary">
@@ -1784,7 +1732,7 @@
                 <div class="ledger-top">
                     <div>
                         <h2 id="ledger-heading">Transactions</h2>
-                        <p>Recent activity, grouped by day.</p>
+                        <p>Recent activity.</p>
                     </div>
                     <div class="ledger-actions">
                         {% if older_debit_count or older_debits %}
@@ -1842,19 +1790,16 @@
                         <tbody id="transaction-list">
                             {% if transaction_groups %}
                             {% for group in transaction_groups %}
-                            <tr class="date-divider{% if group.is_older %} older-debit-row{% endif %}" {% if group.is_older %}hidden{% endif %}>
-                                <td colspan="6">{{ group.date|date:"l, d M Y" }}</td>
-                            </tr>
                             {% for item in group.items %}
                             {% with d=item.debit %}
-                            <tr class="{% if item.is_older %}older-debit-row{% endif %}" {% if item.is_older %}hidden{% endif %}>
+                            <tr class="transaction-row{% if item.is_older %} older-debit-row{% endif %}" {% if item.is_older %}hidden{% endif %}>
                                 <td>{{ d.created_at|date:"d M Y, H:i" }}</td>
                                 <td>{{ d.member.name }}</td>
                                 <td>
                                     <span class="tag">{{ d.category }}</span>
                                     {% if d.is_settled %}<span class="settled-badge">Settled</span>{% endif %}
                                 </td>
-                                <td>{{ d.note|default:"—" }}</td>
+                                <td {% if not d.note %}hidden{% endif %}>{{ d.note }}</td>
                                 <td class="sum-col">− ₹{{ d.amount }}</td>
                                 <td>
                                     {% if not d.is_settled %}
@@ -1872,11 +1817,11 @@
                             {% endfor %}
                             {% elif debits %}
                             {% for d in debits|slice:":5" %}
-                            <tr>
+                            <tr class="transaction-row">
                                 <td>{{ d.created_at|date:"d M Y, H:i" }}</td>
                                 <td>{{ d.member.name }}</td>
                                 <td><span class="tag">{{ d.category }}</span></td>
-                                <td>{{ d.note|default:"—" }}</td>
+                                <td {% if not d.note %}hidden{% endif %}>{{ d.note }}</td>
                                 <td class="sum-col">− ₹{{ d.amount }}</td>
                                 <td>
                                     <a class="debit-edit-link" href="{% url 'home' %}?edit_debit={{ d.pk }}#debit-form" aria-label="Edit debit for {{ d.member.name }}" title="Edit debit">
@@ -1889,11 +1834,11 @@
                             </tr>
                             {% endfor %}
                             {% for d in older_debits %}
-                            <tr class="older-debit-row" hidden>
+                            <tr class="transaction-row older-debit-row" hidden>
                                 <td>{{ d.created_at|date:"d M Y, H:i" }}</td>
                                 <td>{{ d.member.name }}</td>
                                 <td><span class="tag">{{ d.category }}</span></td>
-                                <td>{{ d.note|default:"—" }}</td>
+                                <td {% if not d.note %}hidden{% endif %}>{{ d.note }}</td>
                                 <td class="sum-col">− ₹{{ d.amount }}</td>
                                 <td>
                                     <a class="debit-edit-link" href="{% url 'home' %}?edit_debit={{ d.pk }}#debit-form" aria-label="Edit debit for {{ d.member.name }}" title="Edit debit">
@@ -1933,7 +1878,7 @@
             </svg>
             <span>Home</span>
         </a>
-        <button id="open-debit-sheet" type="button" aria-controls="debit-form" aria-haspopup="dialog">
+        <button id="open-debit-sheet" type="button" aria-controls="debit-form">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="9"></circle>
                 <path d="M12 8v8M8 12h8"></path>
@@ -1992,13 +1937,15 @@
     <script>
         const dialog = document.getElementById("balance-dialog");
         const dialogTitle = document.getElementById("balance-dialog-title");
-        const debitSheet = document.getElementById("debit-form");
+        const debitForm = document.getElementById("debit-form");
         const openDebitSheetButton = document.getElementById("open-debit-sheet");
 
-        if (debitSheet && openDebitSheetButton) {
-            openDebitSheetButton.addEventListener("click", () => debitSheet.showModal());
-            if (debitSheet.dataset.editing === "true" && window.matchMedia("(max-width: 720px)").matches) {
-                debitSheet.showModal();
+        if (debitForm && openDebitSheetButton) {
+            openDebitSheetButton.addEventListener("click", () => {
+                debitForm.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+            if (debitForm.dataset.editing === "true" && window.matchMedia("(max-width: 720px)").matches) {
+                debitForm.scrollIntoView({ behavior: "smooth", block: "center" });
             }
         }
 
