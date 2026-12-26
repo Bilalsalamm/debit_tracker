@@ -3,6 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from urllib.parse import unquote
 
+from django.template.loader import render_to_string
 from django.test import TestCase
 from django.utils import timezone
 
@@ -285,6 +286,28 @@ class MemberManagementTests(TestCase):
         self.assertContains(response, "Manage your family list and SMS settings.")
         self.assertContains(response, 'id="open-debit-sheet"')
         self.assertContains(response, '<dialog')
+
+    def test_transaction_card_renders_legacy_open_debits_context(self):
+        member = Member.objects.get(name="Hilal")
+        debit = Debit.objects.create(
+            member=member,
+            amount=Decimal("25.00"),
+            note="Legacy context purchase",
+        )
+
+        html = render_to_string(
+            "home.html",
+            {
+                "debits": [debit],
+                "older_debits": [],
+                "members": [],
+                "total_spent": Decimal("25.00"),
+            },
+        )
+
+        self.assertIn("Legacy context purchase", html)
+        self.assertIn("1 open debit", html)
+        self.assertNotIn('aria-label="Filter transactions"', html)
 
     def test_mobile_install_files_are_available(self):
         manifest_response = self.client.get("/manifest.webmanifest")

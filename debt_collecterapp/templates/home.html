@@ -1787,12 +1787,12 @@
                         <p>Recent activity, grouped by day.</p>
                     </div>
                     <div class="ledger-actions">
-                        {% if older_debit_count %}
+                        {% if older_debit_count or older_debits %}
                         <button
                             id="all-transactions-button"
                             class="ledger-eye"
                             type="button"
-                            aria-label="Show {{ older_debit_count }} older transactions"
+                            aria-label="Show older transactions"
                             aria-controls="transaction-list"
                             aria-expanded="false"
                             title="Show older transactions"
@@ -1803,9 +1803,18 @@
                             </svg>
                         </button>
                         {% endif %}
-                        <span class="tx-badge">{{ transaction_count }} transaction{{ transaction_count|pluralize }}</span>
+                        <span class="tx-badge">
+                            {% if transaction_count or transaction_groups %}
+                            {{ transaction_count }} transaction{{ transaction_count|pluralize }}
+                            {% elif debits %}
+                            {{ debits|length }} open debit{{ debits|length|pluralize }}
+                            {% else %}
+                            0 transactions
+                            {% endif %}
+                        </span>
                     </div>
                 </div>
+                {% if selected_status %}
                 <nav class="transaction-filters" aria-label="Filter transactions">
                     <a href="{% url 'home' %}?status=all" {% if selected_status == "all" %}aria-current="page"{% endif %}>
                         All <span>{{ all_debit_count }}</span>
@@ -1817,6 +1826,7 @@
                         Settled <span>{{ settled_debit_count }}</span>
                     </a>
                 </nav>
+                {% endif %}
                 <div class="table-scroll">
                     <table>
                         <thead>
@@ -1830,6 +1840,7 @@
                             </tr>
                         </thead>
                         <tbody id="transaction-list">
+                            {% if transaction_groups %}
                             {% for group in transaction_groups %}
                             <tr class="date-divider{% if group.is_older %} older-debit-row{% endif %}" {% if group.is_older %}hidden{% endif %}>
                                 <td colspan="6">{{ group.date|date:"l, d M Y" }}</td>
@@ -1858,7 +1869,43 @@
                             </tr>
                             {% endwith %}
                             {% endfor %}
-                            {% empty %}
+                            {% endfor %}
+                            {% elif debits %}
+                            {% for d in debits|slice:":5" %}
+                            <tr>
+                                <td>{{ d.created_at|date:"d M Y, H:i" }}</td>
+                                <td>{{ d.member.name }}</td>
+                                <td><span class="tag">{{ d.category }}</span></td>
+                                <td>{{ d.note|default:"—" }}</td>
+                                <td class="sum-col">− ₹{{ d.amount }}</td>
+                                <td>
+                                    <a class="debit-edit-link" href="{% url 'home' %}?edit_debit={{ d.pk }}#debit-form" aria-label="Edit debit for {{ d.member.name }}" title="Edit debit">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M12 20h9"></path>
+                                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                                        </svg>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            {% for d in older_debits %}
+                            <tr class="older-debit-row" hidden>
+                                <td>{{ d.created_at|date:"d M Y, H:i" }}</td>
+                                <td>{{ d.member.name }}</td>
+                                <td><span class="tag">{{ d.category }}</span></td>
+                                <td>{{ d.note|default:"—" }}</td>
+                                <td class="sum-col">− ₹{{ d.amount }}</td>
+                                <td>
+                                    <a class="debit-edit-link" href="{% url 'home' %}?edit_debit={{ d.pk }}#debit-form" aria-label="Edit debit for {{ d.member.name }}" title="Edit debit">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M12 20h9"></path>
+                                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                                        </svg>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            {% else %}
                             <tr>
                                 <td class="empty-row" colspan="6">
                                     {% if selected_status == "settled" %}
@@ -1870,7 +1917,7 @@
                                     {% endif %}
                                 </td>
                             </tr>
-                            {% endfor %}
+                            {% endif %}
                         </tbody>
                     </table>
                 </div>
