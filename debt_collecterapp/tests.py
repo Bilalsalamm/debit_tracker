@@ -1,6 +1,7 @@
 import json
 from datetime import datetime
 from decimal import Decimal
+from urllib.parse import unquote
 
 from django.test import TestCase
 from django.utils import timezone
@@ -9,6 +10,67 @@ from .models import Debit, Member, PersonalExpense
 
 
 class MemberManagementTests(TestCase):
+    def test_member_sms_number_controls_are_collapsed_by_default(self):
+        response = self.client.get("/")
+
+        self.assertContains(response, '<details class="sms-settings">')
+        self.assertContains(response, "Manage SMS numbers")
+        self.assertNotContains(response, '<details class="sms-settings" open>')
+
+    def test_settlement_displays_prefilled_sms_link_for_member_phone(self):
+        member = Member.objects.get(name="Hilal")
+        phone_response = self.client.post(
+            "/",
+            {
+                "action": "update_member_phone",
+                "member_id": member.pk,
+                "phone_number": "98765 43210",
+            },
+            follow=True,
+        )
+        self.assertContains(phone_response, "SMS number saved for Hilal.")
+
+        Debit.objects.create(member=member, amount=Decimal("125.50"))
+        response = self.client.post(
+            "/",
+            {"action": "settle_member", "member_id": member.pk},
+            follow=True,
+        )
+
+        member.refresh_from_db()
+        self.assertEqual(member.phone_number, "+919876543210")
+        self.assertContains(response, "Send SMS")
+        self.assertContains(response, 'href="sms:+919876543210?body=')
+        sms_body = unquote(response.context["settlement_sms"]["href"].split("?body=", 1)[1])
+        self.assertEqual(
+            sms_body,
+            "Hi Hilal,\n\n"
+            "Your outstanding balance of ₹125.50 has been successfully settled.\n\n"
+            "Thank you for being a valued member of PaisaCut. "
+            "We truly appreciate your trust and association.\n\n"
+            "Best regards,\n"
+            "Team PaisaCut\n\n"
+            "This is an automatically generated notification. "
+            "Please do not reply to this message.",
+        )
+
+    def test_invalid_member_mobile_number_is_rejected(self):
+        member = Member.objects.get(name="Hilal")
+
+        response = self.client.post(
+            "/",
+            {
+                "action": "update_member_phone",
+                "member_id": member.pk,
+                "phone_number": "not-a-phone",
+            },
+            follow=True,
+        )
+
+        member.refresh_from_db()
+        self.assertEqual(member.phone_number, "")
+        self.assertContains(response, "Enter a valid mobile number")
+
     def test_moving_car_animation_is_limited_to_personal_spending_page(self):
         personal_response = self.client.get("/personal-spending/")
         home_response = self.client.get("/")
@@ -178,6 +240,51 @@ class MemberManagementTests(TestCase):
 
         self.assertNotContains(response, 'id="all-transactions-button"')
         self.assertNotContains(response, 'class="older-debit-row"')
+
+    def test_dashboard_filters_transactions_by_status_and_groups_them_by_day(self):
+        member = Member.objects.get(name="Hilal")
+        Debit.objects.create(
+            member=member,
+            amount=Decimal("12.00"),
+            note="Open purchase",
+        )
+        Debit.objects.create(
+            member=member,
+            amount=Decimal("8.00"),
+            note="Settled purchase",
+            is_settled=True,
+        )
+
+        all_response = self.client.get("/", {"status": "all"})
+        settled_response = self.client.get("/", {"status": "settled"})
+        unsettled_response = self.client.get("/", {"status": "unsettled"})
+
+        self.assertContains(all_response, "Open purchase")
+        self.assertContains(all_response, "Settled purchase")
+        self.assertContains(all_response, 'class="date-divider')
+        self.assertContains(all_response, 'class="settled-badge">Settled</span>')
+        self.assertContains(settled_response, "Settled purchase")
+        self.assertNotContains(settled_response, 'aria-label="Edit debit for Hilal"')
+        settled_notes = [
+            item["debit"].note
+            for group in settled_response.context["transaction_groups"]
+            for item in group["items"]
+        ]
+        unsettled_notes = [
+            item["debit"].note
+            for group in unsettled_response.context["transaction_groups"]
+            for item in group["items"]
+        ]
+        self.assertEqual(settled_notes, ["Settled purchase"])
+        self.assertEqual(unsettled_notes, ["Open purchase"])
+
+    def test_dashboard_places_member_management_in_a_collapsed_panel(self):
+        response = self.client.get("/")
+
+        self.assertContains(response, '<details class="box member-management">')
+        self.assertContains(response, "Manage your family list and SMS settings.")
+        self.assertContains(response, 'id="open-debit-sheet"')
+        self.assertContains(response, '<dialog')
 
     def test_mobile_install_files_are_available(self):
         manifest_response = self.client.get("/manifest.webmanifest")
@@ -361,6 +468,46 @@ class MemberManagementTests(TestCase):
         self.assertContains(response, "January purchase")
         self.assertNotContains(response, "February purchase")
         self.assertContains(response, "January 2025")
+
+    def test_history_can_be_filtered_and_downloaded_for_one_member(self):
+        hilal = Member.objects.get(name="Hilal")
+        umma = Member.objects.get(name="Umma")
+        Debit.objects.create(
+            member=hilal,
+            amount=Decimal("10.00"),
+            note="Hilal purchase",
+        )
+        Debit.objects.create(
+            member=umma,
+            amount=Decimal("20.00"),
+            note="Umma purchase",
+        )
+
+        history_response = self.client.get("/history/", {"member": hilal.pk})
+
+        self.assertContains(history_response, "Hilal purchase")
+        self.assertNotContains(history_response, "Umma purchase")
+        self.assertContains(history_response, "All members")
+        self.assertEqual(history_response.context["selected_member"], hilal)
+
+        download_response = self.client.get(
+            "/history/download/",
+            {"member": hilal.pk},
+        )
+        download_content = download_response.content.decode("utf-8")
+
+        self.assertIn('filename="transaction_history_hilal_all_months.csv"', download_response["Content-Disposition"])
+        self.assertIn("Hilal purchase", download_content)
+        self.assertNotIn("Umma purchase", download_content)
+
+    def test_history_member_filter_is_preserved_for_pdf_download(self):
+        hilal = Member.objects.get(name="Hilal")
+
+        response = self.client.get("/history/download/pdf/", {"member": hilal.pk})
+
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertIn('filename="transaction_history_hilal_all_months.pdf"', response["Content-Disposition"])
+        self.assertTrue(response.content.startswith(b"%PDF-"))
 
     def test_history_download_exports_only_the_selected_month(self):
         member = Member.objects.get(name="Hilal")

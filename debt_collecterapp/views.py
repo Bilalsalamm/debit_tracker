@@ -2,16 +2,18 @@ import csv
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
+from itertools import groupby
 from pathlib import Path
 from urllib.parse import quote
 from xml.sax.saxutils import escape
 
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.contrib import messages
-from django.db.models import Sum
+from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
 from django.utils import timezone
+from django.utils.text import slugify
 from django.utils.timezone import localtime
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -23,19 +25,50 @@ from .forms import DebitForm, MemberPhoneForm, PersonalExpenseForm
 from .models import Debit, Member, PersonalExpense
 
 
-def _history_debits(month):
+def _history_debits(month, member_id=""):
     debits = Debit.objects.select_related("member").order_by("-created_at")
-    if not month:
-        return debits
+    if month:
+        parsed_month = parse_date(f"{month}-01")
+        if parsed_month is None or parsed_month.strftime("%Y-%m") != month:
+            return None
+        debits = debits.filter(
+            created_at__year=parsed_month.year,
+            created_at__month=parsed_month.month,
+        )
 
-    parsed_month = parse_date(f"{month}-01")
-    if parsed_month is None or parsed_month.strftime("%Y-%m") != month:
-        return None
+    if member_id:
+        try:
+            member_id = int(member_id)
+        except ValueError:
+            return None
+        selected_member = Member.objects.filter(pk=member_id).first()
+        if selected_member is None:
+            return None
+        debits = debits.filter(member=selected_member)
 
-    return debits.filter(
-        created_at__year=parsed_month.year,
-        created_at__month=parsed_month.month,
-    )
+    return debits
+
+
+def _group_debits_by_day(debits, preview_limit=5):
+    groups = []
+    index = 0
+    for day, day_debits in groupby(
+        debits,
+        key=lambda debit: localtime(debit.created_at).date(),
+    ):
+        items = []
+        for debit in day_debits:
+            is_older = index >= preview_limit
+            items.append({"debit": debit, "is_older": is_older})
+            index += 1
+        groups.append(
+            {
+                "date": day,
+                "items": items,
+                "is_older": all(item["is_older"] for item in items),
+            }
+        )
+    return groups, max(0, index - preview_limit)
 
 
 def home(request):
@@ -60,10 +93,15 @@ def home(request):
                 )
                 if member.phone_number:
                     sms_body = (
-                        f"Hi {member.name}, your balance of "
-                        f"₹{settled_total:,.2f} has been settled. Thank you."
-                        f"It is a pleasure to have you as a family member. - PaisaCut"
-                        f"Automatically generated message from PaisaCut. Please do not reply."
+                        f"Hi {member.name},\n\n"
+                        f"Your outstanding balance of ₹{settled_total:,.2f} "
+                        "has been successfully settled.\n\n"
+                        "Thank you for being a valued member of PaisaCut. "
+                        "We truly appreciate your trust and association.\n\n"
+                        "Best regards,\n"
+                        "Team PaisaCut\n\n"
+                        "This is an automatically generated notification. "
+                        "Please do not reply to this message."
                     )
                     request.session["settlement_sms"] = {
                         "member_name": member.name,
@@ -178,14 +216,17 @@ def home(request):
             debit_form = DebitForm(instance=debit_to_edit)
 
     settlement_sms = request.session.pop("settlement_sms", None)
-    debits = (
-        Debit.objects.filter(is_settled=False)
-        .select_related("member")
-        .order_by("-created_at", "-pk")
+    all_debits = Debit.objects.select_related("member").order_by("-created_at", "-pk")
+    open_debits = all_debits.filter(is_settled=False)
+    settled_debits = all_debits.filter(is_settled=True)
+    debit_counts = all_debits.aggregate(
+        total=Count("pk"),
+        open=Count("pk", filter=Q(is_settled=False)),
+        settled=Count("pk", filter=Q(is_settled=True)),
     )
-    total_spent = debits.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    total_spent = open_debits.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     member_totals = (
-        debits.values("member_id", "member__name")
+        open_debits.values("member_id", "member__name")
         .annotate(total=Sum("amount"))
         .order_by("member__name")
     )
@@ -195,14 +236,30 @@ def home(request):
             {
                 **item,
                 "transactions": list(
-                    debits.filter(member_id=item["member_id"])[:5]
+                    open_debits.filter(member_id=item["member_id"])[:5]
                 ),
             }
         )
 
+    selected_status = request.GET.get("status", "unsettled")
+    if selected_status not in {"all", "unsettled", "settled"}:
+        selected_status = "unsettled"
+    status_debits = {
+        "all": all_debits,
+        "unsettled": open_debits,
+        "settled": settled_debits,
+    }[selected_status]
+    filtered_debits = list(status_debits)
+    transaction_groups, older_debit_count = _group_debits_by_day(filtered_debits)
+
     context = {
-        "debits": debits,
-        "older_debits": debits[5:],
+        "transaction_groups": transaction_groups,
+        "transaction_count": len(filtered_debits),
+        "all_debit_count": debit_counts["total"],
+        "open_debit_count": debit_counts["open"],
+        "settled_debit_count": debit_counts["settled"],
+        "older_debit_count": older_debit_count,
+        "selected_status": selected_status,
         "total_spent": total_spent,
         "member_totals": member_totals,
         "member_balances": member_balances,
@@ -347,11 +404,17 @@ def personal_spending(request):
 
 def transaction_history(request):
     selected_month = request.GET.get("month", "")
-    debits = _history_debits(selected_month)
+    selected_member_id = request.GET.get("member", "")
+    debits = _history_debits(selected_month, selected_member_id)
     if debits is None:
-        return HttpResponseBadRequest("Invalid month.")
+        return HttpResponseBadRequest("Invalid month or member.")
 
     months = Debit.objects.dates("created_at", "month", order="DESC")
+    selected_member = (
+        Member.objects.filter(pk=int(selected_member_id)).first()
+        if selected_member_id
+        else None
+    )
     return render(
         request,
         "history.html",
@@ -359,18 +422,30 @@ def transaction_history(request):
             "debits": debits,
             "months": months,
             "selected_month": selected_month,
+            "members": Member.objects.order_by("name"),
+            "selected_member": selected_member,
         },
     )
 
 
 def download_history(request):
     selected_month = request.GET.get("month", "")
-    debits = _history_debits(selected_month)
+    selected_member_id = request.GET.get("member", "")
+    debits = _history_debits(selected_month, selected_member_id)
     if debits is None:
-        return HttpResponseBadRequest("Invalid month.")
+        return HttpResponseBadRequest("Invalid month or member.")
 
     response = HttpResponse(content_type="text/csv; charset=utf-8")
-    filename = f"transaction_history_{selected_month or 'all_months'}.csv"
+    selected_member = (
+        Member.objects.filter(pk=int(selected_member_id)).first()
+        if selected_member_id
+        else None
+    )
+    member_filename = ""
+    if selected_member:
+        member_slug = slugify(selected_member.name) or f"member_{selected_member.pk}"
+        member_filename = f"_{member_slug}"
+    filename = f"transaction_history{member_filename}_{selected_month or 'all_months'}.csv"
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     writer = csv.writer(response)
     writer.writerow(["Date", "Member", "Category", "Note", "Amount", "Status"])
@@ -390,9 +465,10 @@ def download_history(request):
 
 def download_history_pdf(request):
     selected_month = request.GET.get("month", "")
-    debits = _history_debits(selected_month)
+    selected_member_id = request.GET.get("member", "")
+    debits = _history_debits(selected_month, selected_member_id)
     if debits is None:
-        return HttpResponseBadRequest("Invalid month.")
+        return HttpResponseBadRequest("Invalid month or member.")
 
     buffer = BytesIO()
     page_size = landscape(A4)
@@ -403,6 +479,15 @@ def download_history_pdf(request):
         if selected_month
         else "All months"
     )
+    selected_member = (
+        Member.objects.filter(pk=int(selected_member_id)).first()
+        if selected_member_id
+        else None
+    )
+    member_filename = ""
+    if selected_member:
+        member_slug = slugify(selected_member.name) or f"member_{selected_member.pk}"
+        member_filename = f"_{member_slug}"
     debit_count = debits.count()
     total_amount = debits.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     document = SimpleDocTemplate(
@@ -541,7 +626,7 @@ def download_history_pdf(request):
         onLaterPages=draw_page_chrome,
     )
 
-    filename = f"transaction_history_{selected_month or 'all_months'}.pdf"
+    filename = f"transaction_history{member_filename}_{selected_month or 'all_months'}.pdf"
     response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
