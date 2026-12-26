@@ -1133,7 +1133,8 @@
                 backdrop-filter: blur(18px);
             }
 
-            .bottom-nav a {
+            .bottom-nav a,
+            .bottom-nav button {
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -1144,6 +1145,14 @@
                 font-size: 0.66rem;
                 font-weight: 700;
                 text-decoration: none;
+            }
+
+            .bottom-nav button {
+                padding: 0;
+                border: 0;
+                background: transparent;
+                font-family: inherit;
+                cursor: pointer;
             }
 
             .bottom-nav a:first-child {
@@ -1335,6 +1344,224 @@
         .ledger-card .sum-col {
             color: #fff;
         }
+
+        @media (max-width: 720px) {
+            body,
+            body * {
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+
+            input,
+            textarea,
+            select,
+            [contenteditable="true"] {
+                -webkit-touch-callout: default;
+                -webkit-user-select: text;
+                user-select: text;
+            }
+        }
+
+        .transaction-filters {
+            display: flex;
+            gap: 8px;
+            padding: 0 20px 14px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .transaction-filters::-webkit-scrollbar {
+            display: none;
+        }
+
+        .transaction-filters a {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 36px;
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            color: var(--muted);
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .transaction-filters a[aria-current="page"] {
+            border-color: rgba(246, 184, 74, 0.38);
+            background: var(--amber-soft);
+            color: #fbd48a;
+        }
+
+        .transaction-filters a span {
+            color: var(--ink);
+        }
+
+        .date-divider td {
+            padding: 12px 18px 7px;
+            border: 0;
+            color: var(--muted);
+            font-size: 0.72rem;
+            font-weight: 750;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .ledger-card tbody .settled-badge {
+            display: inline-block;
+            margin-left: 5px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--emerald-soft);
+            color: var(--emerald-ink);
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .ledger-card tbody [hidden] {
+            display: none !important;
+        }
+
+        dialog.debit-sheet:not([open]) {
+            display: block;
+        }
+
+        .debit-sheet {
+            position: static;
+            inset: auto;
+            width: 100%;
+            max-width: none;
+            max-height: none;
+            margin: 0;
+            padding: 22px;
+            overflow: visible;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            background: var(--surface);
+            color: var(--ink);
+        }
+
+        .debit-sheet::backdrop {
+            background: rgba(3, 7, 18, 0.76);
+            backdrop-filter: blur(5px);
+        }
+
+        .debit-sheet-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .debit-sheet-close {
+            display: none;
+            flex: 0 0 36px;
+        }
+
+        .member-management {
+            overflow: hidden;
+        }
+
+        .member-management-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            list-style: none;
+            cursor: pointer;
+        }
+
+        .member-management-summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .member-management-copy {
+            display: grid;
+            gap: 4px;
+        }
+
+        .member-management-copy strong {
+            font-size: 1.05rem;
+            letter-spacing: -0.02em;
+        }
+
+        .member-management-copy > span {
+            color: var(--muted);
+            font-size: 0.84rem;
+        }
+
+        .member-management-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #fbd48a;
+            font-size: 0.78rem;
+            font-weight: 750;
+            white-space: nowrap;
+        }
+
+        .member-management-toggle::after {
+            content: "+";
+            font-size: 1.1rem;
+        }
+
+        .member-management[open] .member-management-toggle::after {
+            content: "−";
+        }
+
+        .member-management-content {
+            margin-top: 16px;
+        }
+
+        @media (max-width: 720px) {
+            dialog.debit-sheet:not([open]) {
+                display: none;
+            }
+
+            dialog.debit-sheet[open] {
+                position: fixed;
+                inset: auto 0 0;
+                width: 100%;
+                max-width: none;
+                max-height: 85vh;
+                max-height: 85dvh;
+                margin: 0;
+                padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                border: 1px solid var(--border-strong);
+                border-bottom: 0;
+                border-radius: 24px 24px 0 0;
+                background: var(--surface);
+                color: var(--ink);
+            }
+
+            .debit-sheet-close {
+                display: inline-grid;
+                place-items: center;
+            }
+
+            .transaction-filters {
+                padding-right: 14px;
+                padding-left: 14px;
+            }
+
+            .date-divider td {
+                display: block;
+                width: auto;
+                padding: 9px 2px 2px;
+            }
+
+            .ledger-card tbody tr.date-divider {
+                display: block;
+                padding: 0;
+                border: 0;
+                background: transparent;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1420,10 +1647,18 @@
 
         <div class="main-workspace">
             <aside class="sidebar-stack" aria-label="Entry and member controls">
-                <section class="box" id="debit-form">
-                    <div class="box-head">
-                        <h2>{% if debit_to_edit %}Edit Debit{% else %}Add Debit{% endif %}</h2>
-                        <p>{% if debit_to_edit %}Update this unsettled debit.{% else %}Record a new expense for a family member.{% endif %}</p>
+                <dialog
+                    id="debit-form"
+                    class="box debit-sheet"
+                    aria-labelledby="debit-form-heading"
+                    data-editing="{% if debit_to_edit %}true{% else %}false{% endif %}"
+                >
+                    <div class="box-head debit-sheet-head">
+                        <div>
+                            <h2 id="debit-form-heading">{% if debit_to_edit %}Edit Debit{% else %}Add Debit{% endif %}</h2>
+                            <p>{% if debit_to_edit %}Update this unsettled debit.{% else %}Record a new expense for a family member.{% endif %}</p>
+                        </div>
+                        <button class="dialog-close debit-sheet-close" type="button" aria-label="Close Add Debit">×</button>
                     </div>
                     {% if debit_to_edit %}
                     <form method="post" class="stack-form">
@@ -1481,13 +1716,17 @@
                         <button class="btn-primary" type="submit">Save Debit →</button>
                     </form>
                     {% endif %}
-                </section>
+                </dialog>
 
-                <section class="box">
-                    <div class="box-head">
-                        <h2>Family Members</h2>
-                        <p>Add or remove family members while keeping past entries.</p>
-                    </div>
+                <details class="box member-management">
+                    <summary class="member-management-summary">
+                        <span class="member-management-copy">
+                            <strong>Family Members</strong>
+                            <span>Manage your family list and SMS settings.</span>
+                        </span>
+                        <span class="member-management-toggle">Manage</span>
+                    </summary>
+                    <div class="member-management-content">
                     <form method="post" class="inline-add">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="add_member">
@@ -1537,25 +1776,26 @@
                         </div>
                     </details>
                     {% endif %}
-                </section>
+                    </div>
+                </details>
             </aside>
 
             <section class="ledger-card" aria-labelledby="ledger-heading">
                 <div class="ledger-top">
                     <div>
-                        <h2 id="ledger-heading">Unsettled Debits</h2>
-                        <p>Settle a member’s total above to clear their open entries.</p>
+                        <h2 id="ledger-heading">Transactions</h2>
+                        <p>Recent activity, grouped by day.</p>
                     </div>
                     <div class="ledger-actions">
-                        {% if older_debits %}
+                        {% if older_debit_count %}
                         <button
                             id="all-transactions-button"
                             class="ledger-eye"
                             type="button"
-                            aria-label="Show transactions older than the latest 5"
-                            aria-controls="unsettled-debit-list"
+                            aria-label="Show {{ older_debit_count }} older transactions"
+                            aria-controls="transaction-list"
                             aria-expanded="false"
-                            title="Show transactions older than the latest 5"
+                            title="Show older transactions"
                         >
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5-6-10 6S2 12 2 12Z"></path>
@@ -1563,9 +1803,20 @@
                             </svg>
                         </button>
                         {% endif %}
-                        <span class="tx-badge">{{ debits|length }} open debit{{ debits|length|pluralize }}</span>
+                        <span class="tx-badge">{{ transaction_count }} transaction{{ transaction_count|pluralize }}</span>
                     </div>
                 </div>
+                <nav class="transaction-filters" aria-label="Filter transactions">
+                    <a href="{% url 'home' %}?status=all" {% if selected_status == "all" %}aria-current="page"{% endif %}>
+                        All <span>{{ all_debit_count }}</span>
+                    </a>
+                    <a href="{% url 'home' %}?status=unsettled" {% if selected_status == "unsettled" %}aria-current="page"{% endif %}>
+                        Unsettled <span>{{ open_debit_count }}</span>
+                    </a>
+                    <a href="{% url 'home' %}?status=settled" {% if selected_status == "settled" %}aria-current="page"{% endif %}>
+                        Settled <span>{{ settled_debit_count }}</span>
+                    </a>
+                </nav>
                 <div class="table-scroll">
                     <table>
                         <thead>
@@ -1578,42 +1829,45 @@
                                 <th scope="col"><span class="sr-only">Edit</span></th>
                             </tr>
                         </thead>
-                        <tbody id="unsettled-debit-list">
-                            {% for d in debits|slice:":5" %}
-                            <tr>
+                        <tbody id="transaction-list">
+                            {% for group in transaction_groups %}
+                            <tr class="date-divider{% if group.is_older %} older-debit-row{% endif %}" {% if group.is_older %}hidden{% endif %}>
+                                <td colspan="6">{{ group.date|date:"l, d M Y" }}</td>
+                            </tr>
+                            {% for item in group.items %}
+                            {% with d=item.debit %}
+                            <tr class="{% if item.is_older %}older-debit-row{% endif %}" {% if item.is_older %}hidden{% endif %}>
                                 <td>{{ d.created_at|date:"d M Y, H:i" }}</td>
                                 <td>{{ d.member.name }}</td>
-                                <td><span class="tag">{{ d.category }}</span></td>
+                                <td>
+                                    <span class="tag">{{ d.category }}</span>
+                                    {% if d.is_settled %}<span class="settled-badge">Settled</span>{% endif %}
+                                </td>
                                 <td>{{ d.note|default:"—" }}</td>
                                 <td class="sum-col">− ₹{{ d.amount }}</td>
                                 <td>
+                                    {% if not d.is_settled %}
                                     <a class="debit-edit-link" href="{% url 'home' %}?edit_debit={{ d.pk }}#debit-form" aria-label="Edit debit for {{ d.member.name }}" title="Edit debit">
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             <path d="M12 20h9"></path>
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
                                         </svg>
                                     </a>
+                                    {% endif %}
                                 </td>
                             </tr>
+                            {% endwith %}
+                            {% endfor %}
                             {% empty %}
                             <tr>
-                                <td class="empty-row" colspan="6">No unsettled debits. Add an entry or check the <a href="{% url 'history' %}">full history</a>.</td>
-                            </tr>
-                            {% endfor %}
-                            {% for d in older_debits %}
-                            <tr class="older-debit-row" hidden>
-                                <td>{{ d.created_at|date:"d M Y, H:i" }}</td>
-                                <td>{{ d.member.name }}</td>
-                                <td><span class="tag">{{ d.category }}</span></td>
-                                <td>{{ d.note|default:"—" }}</td>
-                                <td class="sum-col">− ₹{{ d.amount }}</td>
-                                <td>
-                                    <a class="debit-edit-link" href="{% url 'home' %}?edit_debit={{ d.pk }}#debit-form" aria-label="Edit debit for {{ d.member.name }}" title="Edit debit">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M12 20h9"></path>
-                                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
-                                        </svg>
-                                    </a>
+                                <td class="empty-row" colspan="6">
+                                    {% if selected_status == "settled" %}
+                                    No settled debits yet.
+                                    {% elif selected_status == "all" %}
+                                    No transactions yet. Add a debit to get started.
+                                    {% else %}
+                                    No unsettled debits. Add an entry or check the <a href="{% url 'history' %}">full history</a>.
+                                    {% endif %}
                                 </td>
                             </tr>
                             {% endfor %}
@@ -1632,13 +1886,13 @@
             </svg>
             <span>Home</span>
         </a>
-        <a href="#debit-form">
+        <button id="open-debit-sheet" type="button" aria-controls="debit-form" aria-haspopup="dialog">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="9"></circle>
                 <path d="M12 8v8M8 12h8"></path>
             </svg>
             <span>Add debit</span>
-        </a>
+        </button>
         <a href="{% url 'personal_spending' %}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="14" rx="2"></rect>
@@ -1691,6 +1945,15 @@
     <script>
         const dialog = document.getElementById("balance-dialog");
         const dialogTitle = document.getElementById("balance-dialog-title");
+        const debitSheet = document.getElementById("debit-form");
+        const openDebitSheetButton = document.getElementById("open-debit-sheet");
+
+        if (debitSheet && openDebitSheetButton) {
+            openDebitSheetButton.addEventListener("click", () => debitSheet.showModal());
+            if (debitSheet.dataset.editing === "true" && window.matchMedia("(max-width: 720px)").matches) {
+                debitSheet.showModal();
+            }
+        }
 
         document.querySelectorAll(".balance-eye").forEach(button => {
             button.addEventListener("click", () => {
@@ -1717,12 +1980,12 @@
                 allTransactionsButton.setAttribute(
                     "aria-label",
                     isExpanded
-                        ? "Show transactions older than the latest 5"
-                        : "Hide transactions older than the latest 5"
+                        ? "Show older transactions"
+                        : "Hide older transactions"
                 );
                 allTransactionsButton.title = isExpanded
-                    ? "Show transactions older than the latest 5"
-                    : "Hide transactions older than the latest 5";
+                    ? "Show older transactions"
+                    : "Hide older transactions";
             });
         }
 
